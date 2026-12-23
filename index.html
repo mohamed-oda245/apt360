@@ -69,7 +69,7 @@ function place(){
   nodes.forEach((n,i)=>{
     const h=list[i];
     if(!h){n.style.display='none';return;}
-    const rel=norm(h.yaw-yaw), relP=h.pitch-pitch;
+    const rel=norm(h.yaw-yaw), relP=(h.pitch||0)-pitch;
     if(Math.abs(rel)>hfov/2+8||Math.abs(relP)>vfov/2+8){n.style.display='none';return;}
     const x=W/2+Math.tan(rel*Math.PI/180)/Math.tan(hfov*Math.PI/360)*(W/2);
     const y=H/2-Math.tan(relP*Math.PI/180)/Math.tan(vfov*Math.PI/360)*(H/2);
