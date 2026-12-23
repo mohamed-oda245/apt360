@@ -4,6 +4,13 @@
 <link rel="stylesheet" href="pannellum.css">
 <style>
 html,body{margin:0;height:100%;background:#0d0d0d;font-family:-apple-system,Helvetica,Arial,sans-serif}
+/* the surface a slow connection sees: the page's own dark, not a placeholder grid */
+.pnlm-container{background:#0d0d0d !important;background-image:none !important}
+/* nothing over the content while it loads: no box, no progress modal */
+.pnlm-load-box,.pnlm-lbox,.pnlm-lbar{display:none !important}
+#loadbar{position:fixed;top:0;left:0;height:2px;width:0;background:#fff;opacity:.9;z-index:60;
+  transition:width .18s linear,opacity .45s ease}
+#loadbar.done{opacity:0}
 #pano{width:100vw;height:100vh}
 #note{position:fixed;top:39px;left:0;right:0;text-align:center;color:#f2f2f2;font-size:12px;
   letter-spacing:.01em;background:rgba(0,0,0,.66);padding:6px 0 7px;z-index:20}
@@ -17,6 +24,7 @@ html,body{margin:0;height:100%;background:#0d0d0d;font-family:-apple-system,Helv
 #title{position:fixed;top:0;left:0;right:0;text-align:center;color:#fff;font-size:13px;
   letter-spacing:.14em;text-transform:uppercase;background:rgba(0,0,0,.78);padding:10px 0 9px;z-index:20}
 </style></head><body>
+<div id="loadbar"></div>
 <div id="title">Apartment 360</div>
 <div id="note">AI-generated staging &middot; not a real property</div>
 <div id="pano"></div>
@@ -43,6 +51,19 @@ for(const k in S){Object.assign(S[k],{type:'equirectangular',haov:360,vaov:180,v
 const names={living:'Living room',kitchen:'Kitchen',bedroom:'Master bedroom',bathroom:'Bathroom',balcony:'Balcony'};
 window.viewer=pannellum.viewer('pano',{default:{firstScene:'living',sceneFadeDuration:400},
   autoLoad:true,showControls:false,showFullscreenCtrl:false,scenes:S});
+/* the load state is a 2px hairline on the top edge, never a box over the picture */
+const loadbar=document.getElementById('loadbar');
+const barPoll=setInterval(()=>{
+  const fill=document.querySelector('.pnlm-lbar-fill');
+  if(fill&&fill.style.width){loadbar.style.width=fill.style.width;}
+},80);
+function loadDone(){
+  clearInterval(barPoll);
+  loadbar.style.width='100%';
+  setTimeout(()=>{loadbar.classList.add('done');},120);
+}
+viewer.on('load',loadDone);
+setTimeout(()=>{if(!loadbar.classList.contains('done'))loadDone();},8000);
 const nav=document.getElementById('nav');
 for(const k in S){const b=document.createElement('button');b.textContent=names[k];b.dataset.k=k;
   b.onclick=()=>viewer.loadScene(k);nav.appendChild(b);}
