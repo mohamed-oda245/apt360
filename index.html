@@ -11,29 +11,32 @@ html,body{margin:0;height:100%;background:#0d0d0d;font-family:-apple-system,Helv
 #nav button{flex:1;max-width:110px;padding:9px 4px;border:0;border-radius:9px;background:rgba(255,255,255,.16);
   color:#fff;font-size:12px;letter-spacing:.02em;backdrop-filter:blur(6px)}
 #nav button.on{background:#fff;color:#111}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:19}
+#labels .rl{position:absolute;transform:translate(-50%,-50%);padding:5px 9px;border-radius:8px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;letter-spacing:.04em;white-space:nowrap;backdrop-filter:blur(4px);pointer-events:auto}
 #title{position:fixed;top:14px;left:0;right:0;text-align:center;color:#fff;font-size:13px;
   letter-spacing:.14em;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.6);z-index:20}
 </style></head><body>
 <div id="title">Apartment 360</div>
 <div id="note">AI-generated staging &middot; not a real property</div>
 <div id="pano"></div>
+<div id="labels"></div>
 <div id="nav"></div>
 <script src="pannellum.js"></script>
 <script>
 const S={
  living:{panorama:'living.jpg',yaw:0,
-  hotSpots:[{pitch:-4,yaw:180,type:'scene',text:'Kitchen',sceneId:'kitchen'},
-            {pitch:-4,yaw:90,type:'scene',text:'Balcony',sceneId:'balcony'},
-            {pitch:-4,yaw:265,type:'scene',text:'Bedroom',sceneId:'bedroom'},
-            {pitch:-4,yaw:305,type:'scene',text:'Bathroom',sceneId:'bathroom'}]},
+  hotSpots:[{pitch:-4,yaw:180,type:'scene',text:'',sceneId:'kitchen'},
+            {pitch:-4,yaw:90,type:'scene',text:'',sceneId:'balcony'},
+            {pitch:-4,yaw:265,type:'scene',text:'',sceneId:'bedroom'},
+            {pitch:-4,yaw:305,type:'scene',text:'',sceneId:'bathroom'}]},
  kitchen:{panorama:'kitchen.jpg',yaw:0,
-  hotSpots:[{pitch:-4,yaw:180,type:'scene',text:'Living room',sceneId:'living'}]},
+  hotSpots:[{pitch:-4,yaw:180,type:'scene',text:'',sceneId:'living'}]},
  bedroom:{panorama:'bedroom.jpg',yaw:0,
-  hotSpots:[{pitch:-4,yaw:270,type:'scene',text:'Living room',sceneId:'living'}]},
+  hotSpots:[{pitch:-4,yaw:270,type:'scene',text:'',sceneId:'living'}]},
  bathroom:{panorama:'bathroom.jpg',yaw:0,
-  hotSpots:[{pitch:-4,yaw:180,type:'scene',text:'Living room',sceneId:'living'}]},
+  hotSpots:[{pitch:-4,yaw:180,type:'scene',text:'',sceneId:'living'}]},
  balcony:{panorama:'balcony.jpg',yaw:0,
-  hotSpots:[{pitch:-4,yaw:180,type:'scene',text:'Living room',sceneId:'living'}]}
+  hotSpots:[{pitch:-4,yaw:180,type:'scene',text:'',sceneId:'living'}]}
 };
 for(const k in S){Object.assign(S[k],{type:'equirectangular',haov:360,vaov:180,vOffset:0,hfov:75,minHfov:35,maxHfov:105,minPitch:-70,maxPitch:70});}
 const names={living:'Living room',kitchen:'Kitchen',bedroom:'Master bedroom',bathroom:'Bathroom',balcony:'Balcony'};
@@ -46,5 +49,41 @@ function mark(k){document.querySelectorAll('#nav button').forEach(b=>b.classList
   document.getElementById('title').textContent=names[k];}
 viewer.on('scenechange',mark);
 viewer.on('load',()=>{window.__ready=true;mark(viewer.getScene());});
+
+// --- clamped room labels -------------------------------------------------
+const LBL={living:[{yaw:180,t:'Kitchen',s:'kitchen'},{yaw:90,t:'Balcony',s:'balcony'},
+                   {yaw:265,t:'Bedroom',s:'bedroom'},{yaw:305,t:'Bathroom',s:'bathroom'}],
+           kitchen:[{yaw:180,t:'Living room',s:'living'}],
+           bedroom:[{yaw:270,t:'Living room',s:'living'}],
+           bathroom:[{yaw:180,t:'Living room',s:'living'}],
+           balcony:[{yaw:180,t:'Living room',s:'living'}]};
+const layer=document.getElementById('labels');
+let nodes=[];
+function norm(a){while(a>180)a-=360;while(a<-180)a+=360;return a;}
+function place(){
+  const scene=viewer.getScene(), list=LBL[scene]||[];
+  while(nodes.length<list.length){const d=document.createElement('div');d.className='rl';layer.appendChild(d);nodes.push(d);}
+  const W=window.innerWidth,H=window.innerHeight,M=44;
+  const yaw=viewer.getYaw(),pitch=viewer.getPitch(),hfov=viewer.getHfov();
+  const ar=W/H, vfov=2*Math.atan(Math.tan(hfov*Math.PI/360)/ar)*180/Math.PI;
+  nodes.forEach((n,i)=>{
+    const h=list[i];
+    if(!h){n.style.display='none';return;}
+    const rel=norm(h.yaw-yaw), relP=h.pitch-pitch;
+    if(Math.abs(rel)>hfov/2+8||Math.abs(relP)>vfov/2+8){n.style.display='none';return;}
+    const x=W/2+Math.tan(rel*Math.PI/180)/Math.tan(hfov*Math.PI/360)*(W/2);
+    const y=H/2-Math.tan(relP*Math.PI/180)/Math.tan(vfov*Math.PI/360)*(H/2);
+    const half=(n.offsetWidth||70)/2;
+    const cx=Math.min(Math.max(x,half+10),W-half-10);
+    const cy=Math.min(Math.max(y,70),H-90);
+    n.style.display='block';n.textContent=h.t;
+    n.style.left=cx+'px';n.style.top=cy+'px';
+    n.onclick=()=>viewer.loadScene(h.s);
+  });
+}
+function loop(){place();requestAnimationFrame(loop);}loop();
+viewer.on('load',place);
+window.addEventListener('resize',place);
+
 window.go=(k,y,p)=>{viewer.loadScene(k);setTimeout(()=>{viewer.setYaw(y,false);viewer.setPitch(p,false);},700);};
 </script></body></html>
