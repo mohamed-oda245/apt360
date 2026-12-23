@@ -1,0 +1,50 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apartment 360 - AI-generated staging</title>
+<link rel="stylesheet" href="assets/pannellum.css">
+<style>
+html,body{margin:0;height:100%;background:#0d0d0d;font-family:-apple-system,Helvetica,Arial,sans-serif}
+#pano{width:100vw;height:100vh}
+#note{position:fixed;top:44px;left:0;right:0;text-align:center;color:rgba(255,255,255,.72);font-size:11px;letter-spacing:.06em;text-shadow:0 1px 5px rgba(0,0,0,.7);z-index:20}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;justify-content:center;
+  padding:10px 8px 14px;background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,0));z-index:20}
+#nav button{flex:1;max-width:110px;padding:9px 4px;border:0;border-radius:9px;background:rgba(255,255,255,.16);
+  color:#fff;font-size:12px;letter-spacing:.02em;backdrop-filter:blur(6px)}
+#nav button.on{background:#fff;color:#111}
+#title{position:fixed;top:14px;left:0;right:0;text-align:center;color:#fff;font-size:13px;
+  letter-spacing:.14em;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.6);z-index:20}
+</style></head><body>
+<div id="title">Apartment 360</div>
+<div id="note">AI-generated staging &middot; not a real property</div>
+<div id="pano"></div>
+<div id="nav"></div>
+<script src="assets/pannellum.js"></script>
+<script>
+const S={
+ living:{panorama:'living.jpg',yaw:0,
+  hotSpots:[{pitch:-4,yaw:180,type:'scene',text:'Kitchen',sceneId:'kitchen'},
+            {pitch:-4,yaw:90,type:'scene',text:'Balcony',sceneId:'balcony'},
+            {pitch:-4,yaw:265,type:'scene',text:'Bedroom',sceneId:'bedroom'},
+            {pitch:-4,yaw:305,type:'scene',text:'Bathroom',sceneId:'bathroom'}]},
+ kitchen:{panorama:'kitchen.jpg',yaw:0,
+  hotSpots:[{pitch:-4,yaw:180,type:'scene',text:'Living room',sceneId:'living'}]},
+ bedroom:{panorama:'bedroom.jpg',yaw:0,
+  hotSpots:[{pitch:-4,yaw:270,type:'scene',text:'Living room',sceneId:'living'}]},
+ bathroom:{panorama:'bathroom.jpg',yaw:0,
+  hotSpots:[{pitch:-4,yaw:180,type:'scene',text:'Living room',sceneId:'living'}]},
+ balcony:{panorama:'balcony.jpg',yaw:0,
+  hotSpots:[{pitch:-4,yaw:180,type:'scene',text:'Living room',sceneId:'living'}]}
+};
+for(const k in S){Object.assign(S[k],{type:'equirectangular',haov:360,vaov:180,vOffset:0,hfov:75,minHfov:35,maxHfov:105,minPitch:-70,maxPitch:70});}
+const names={living:'Living room',kitchen:'Kitchen',bedroom:'Master bedroom',bathroom:'Bathroom',balcony:'Balcony'};
+window.viewer=pannellum.viewer('pano',{default:{firstScene:'living',sceneFadeDuration:400},
+  autoLoad:true,showControls:false,showFullscreenCtrl:false,scenes:S});
+const nav=document.getElementById('nav');
+for(const k in S){const b=document.createElement('button');b.textContent=names[k];b.dataset.k=k;
+  b.onclick=()=>viewer.loadScene(k);nav.appendChild(b);}
+function mark(k){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  document.getElementById('title').textContent=names[k];}
+viewer.on('scenechange',mark);
+viewer.on('load',()=>{window.__ready=true;mark(viewer.getScene());});
+window.go=(k,y,p)=>{viewer.loadScene(k);setTimeout(()=>{viewer.setYaw(y,false);viewer.setPitch(p,false);},700);};
+</script></body></html>
